@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DFTViz</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#17263f;--muted:#61708a;--line:#dfe5ef;--accent:#5148cc;--tint:#efefff}
+body{margin:0;background:#f4f6fa;color:var(--ink);font:14px/1.5 "Microsoft YaHei",sans-serif}
+button,select,input{font:inherit;color:inherit;accent-color:var(--accent);cursor:pointer}
+button,select{background:white;border:1px solid var(--line);padding:7px 12px;border-radius:8px}
+button:hover,select:hover{border-color:#9893e9}
+button.active{background:var(--accent);border-color:var(--accent);color:white}
+header,.row,.tools,.strip,.brand,.tabs,footer,.switches,.legend{display:flex;align-items:center;gap:10px}
+header{background:white;border-bottom:1px solid var(--line);padding:15px 3vw;gap:24px}
+.brand{font:bold 23px Arial;color:#1d2e4a;letter-spacing:-1px}
+.brand i{width:28px;height:28px;border:3px solid var(--accent);border-radius:50%;position:relative}
+.brand i:before,.brand i:after{content:"";position:absolute;border-radius:50%;background:var(--accent)}
+.brand i:before{width:10px;height:10px;top:6px;left:6px}
+.brand i:after{width:9px;height:9px;right:-5px;top:-3px;border:2px solid white}
+h1{border-left:1px solid var(--line);padding-left:24px;font-size:17px;font-weight:600;margin:0}
+#save{margin-left:auto;color:var(--accent);font-weight:bold}
+main{max-width:1800px;margin:auto;padding:0 3vw 16px}
+.strip{justify-content:space-between;flex-wrap:wrap;padding:17px 0}
+.tabs{gap:5px;flex-wrap:wrap}
+.tabs button{min-width:60px;font:600 14px Arial;padding:9px 14px}
+#source,small,footer,.muted{font-size:12px;color:var(--muted)}
+.workbench{display:grid;grid-template-columns:minmax(0,1fr) 322px;gap:18px}
+.stage,aside{border:1px solid var(--line);background:white;border-radius:16px;overflow:hidden}
+.stage{position:relative;min-height:540px;background:radial-gradient(#dce2ef 0.8px,transparent 1px) 0 0 / 20px 20px,#fafbff}
+#plot{position:absolute;inset:0}
+.tools,.legend{position:absolute;left:18px;z-index:1;gap:5px;flex-wrap:wrap;max-width:calc(100% - 36px)}
+.tools{top:16px}
+.tools button,.tools select{font-size:13px;padding:6px 10px}
+.legend{bottom:16px;padding:8px 14px;gap:12px;font:13px Arial;background:#fffffff0;border:1px solid var(--line);border-radius:10px}
+.dot{display:inline-block;vertical-align:middle;width:12px;height:12px;border-radius:50%;margin-right:5px;border:1px solid #192e4926}
+.scale{width:105px;height:9px;border-radius:5px;background:linear-gradient(90deg,#235ac8,#e6ebf2,#cb4128)}
+aside{display:flex;flex-direction:column}
+section{padding:17px 20px}
+section+section{border-top:1px solid var(--line)}
+h2{font-size:15px;font-weight:600;margin:0 0 12px}
+.row{justify-content:space-between;flex-wrap:wrap}
+#site{font-weight:600;font-size:16px;min-width:110px;color:var(--accent);background:var(--tint);border-color:transparent}
+#shortcuts{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}
+#shortcuts button{font-size:12px;padding:3px 7px}
+.mono,.stats b,#distance{font-family:Consolas,monospace;font-variant-numeric:tabular-nums}
+#coordinates{display:flex;justify-content:space-between;gap:6px;font-size:12px}
+#coordinates span{color:var(--muted)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.stats div{padding:7px 10px;border-radius:8px;background:#f4f6fa}
+.stats b{display:block;font-size:17px}
+#measure .row{flex-wrap:nowrap;gap:6px}
+#measure select{min-width:0;width:37%;padding:6px}
+#distance{font-weight:bold;font-size:17px;color:var(--accent);white-space:nowrap}
+#colors{width:100%}
+.switches{margin-top:12px;justify-content:space-between}
+.switches label{display:flex;align-items:center;gap:4px}
+input[type=checkbox]{margin:0;height:15px;width:15px}
+input[type=range]{width:48%;margin:0}
+#sizeRow{margin-top:12px}
+footer{justify-content:space-between;flex-wrap:wrap;margin:10px 2px}
+[hidden]{display:none!important}
+@media(min-width:901px){.workbench{min-height:calc(100dvh - 194px)}}
+@media(max-width:900px){.workbench{grid-template-columns:1fr}.stage{min-height:60dvh}header{gap:10px}h1{padding-left:10px;font-size:14px}.brand{font-size:18px}.brand i{display:none}.tabs button{min-width:46px;padding:8px}#save{font-size:12px;white-space:nowrap;padding:6px}.tools{left:8px;top:8px;gap:3px}.tools button,.tools select{padding:5px 7px}.legend{font-size:11px;left:8px;bottom:8px}}
+header{flex-wrap:wrap}
+#views{margin-left:auto;gap:3px}
+#views button{font:600 14px "Microsoft YaHei",sans-serif;min-width:0;border:0;padding:8px 12px}
+#views button.active,#views button:hover{color:var(--accent);background:var(--tint)}
+#views:not([hidden])+#save{margin-left:0}
+#sources{display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:100%}
+#dataset{max-width:100%;font-size:13px}
+#panel{min-width:0;padding:18px 20px;gap:12px}
+#panel h2{margin:0;font-size:17px}
+#panel button,#panel select,#panel input{padding:6px 8px;font-size:13px}
+#panel input{border:1px solid var(--line);border-radius:7px;width:76px}
+#panel select{max-width:100%}
+#panel .control{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.control label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:12px;max-width:100%}
+.control select,.control input{color:var(--ink)}
+#panel #chart{min-width:0;flex:1;min-height:340px;position:relative}
+#graph{position:absolute;inset:0}
+#caption{font-size:13px;color:#45526a;background:#f4f6fa;padding:10px 12px;border-radius:8px;line-height:1.7;white-space:pre-line}
+#chartExport{display:flex;gap:6px}
+#panel .number{font-family:Consolas,monospace}
+#panel input[type=range]{width:124px;padding:0;height:32px}
+#panel input[type=checkbox]{width:auto}
+#panel .check{flex-direction:row;align-items:center;height:32px}
+#panel .normal{width:58px}
+#panel #play{background:var(--accent);color:white;min-width:66px}
+#readout{display:flex;flex-wrap:wrap;gap:8px;font:14px Consolas,monospace}
+#readout span{background:#f5f6fb;border-radius:6px;padding:4px 8px}
+#states button:disabled{opacity:.42;cursor:default}
+@media(max-width:1280px){#views{order:3;width:100%;margin:auto;justify-content:center}#views:not([hidden])+#save{margin-left:auto}}
+@media(min-width:901px){.workbench.split{grid-template-columns:minmax(0,0.84fr) minmax(485px,1.16fr)}}
+@media(max-width:1150px){#views{order:3;width:100%;margin:auto;justify-content:center}#views:not([hidden])+#save{margin-left:auto}}
+@media(max-width:900px){#views button{padding:6px;font-size:12px}#panel{padding:14px}.split .stage{min-height:43dvh}.strip{gap:8px}#panel #chart{min-height:330px}}
+.embedded .brand,.embedded h1{display:none}
+.embedded header{padding:8px 22px;gap:10px}
+.embedded #views{margin:0 auto 0 0;width:auto;order:0;justify-content:start}
+.embedded main{padding:0 22px}
+.embedded .strip{padding:12px 0}
+.embedded .workbench{gap:14px;min-height:calc(100dvh - 164px)}
+.embedded .stage,.embedded aside{border-radius:12px}
+.embedded .tabs button{padding:7px 12px}
+@media(max-width:1000px){
+ .embedded header{padding:8px 12px}
+ .embedded #views button{padding:6px 8px;font-size:13px}
+ .embedded main{padding:0 12px}
+}
+@media(max-width:600px){
+ .embedded #views button{font-size:12px}
+ .embedded .tabs button{padding:6px}
+ .embedded #save{margin-left:0}
+}
+</style>
+<script>if (window!==window.top) document.documentElement.classList.add("embedded");</script>
+<header>
+  <div class="brand"><i></i>DFTViz</div>
+  <h1 id="title"></h1>
+  <nav id="views" class="tabs" aria-label="分析视图" hidden></nav>
+  <button id="save">↓ 结构 PNG</button>
+</header>
+<main>
+  <div class="strip">
+    <nav class="tabs" id="states" aria-label="构型"></nav>
+    <div id="sources"><select id="dataset" aria-label="计算数据组" hidden></select><span id="source"></span></div>
+  </div>
+  <div class="workbench">
+    <div class="stage">
+      <div id="plot"></div>
+      <div class="tools">
+        <button id="reset">↺ 复位</button><button id="top">俯视</button><button id="side">侧视</button>
+        <select id="depth" aria-label="显示层">
+          <option value="1">全部原子</option><option value="0.5">上半层</option>
+          <option value="0.25">顶部 ¼</option>
+        </select>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <aside id="inspector">
+      <section>
+        <div class="row"><h2>原子属性</h2><select id="site" aria-label="选中原子"></select></div>
+        <div id="shortcuts"></div>
+        <div id="coordinates" class="mono"></div>
+        <div class="stats" id="stats"></div>
+      </section>
+      <section id="measure">
+        <h2 id="distanceTitle">原子间距</h2>
+        <div class="row">
+          <select id="from" aria-label="测距起点"></select>
+          <select id="to" aria-label="测距终点"></select>
+          <output id="distance"></output>
+        </div>
+      </section>
+      <section>
+        <h2>显示设置</h2>
+        <select id="colors" aria-label="着色依据"><option value="element">按元素着色</option></select>
+        <div class="row" id="sizeRow"><label for="size">原子大小</label>
+          <input id="size" type="range" min="0.4" max="1.8" step="0.05"><output id="scale"></output>
+        </div>
+        <div class="switches">
+          <label><input id="bonds" type="checkbox">连线</label>
+          <label><input id="labels" type="checkbox">编号</label>
+          <label><input id="cell" type="checkbox">晶胞</label>
+        </div>
+      </section>
+    </aside>
+    <aside id="panel" hidden>
+      <div class="row">
+        <h2 id="chartTitle"></h2>
+        <div id="chartExport"><button id="saveChart">↓ 图表 PNG</button><button id="csv">↓ CSV</button></div>
+      </div>
+      <div class="control" id="common" hidden>
+        <label>分析指标<select id="metric"></select></label>
+        <label id="atomControl">当前位点<select id="atom"></select></label>
+        <label id="compareControl">对照位点<select id="compare"><option value="">无</option></select></label>
+        <label id="elementControl">元素<select id="element"><option value="">全部</option></select></label>
+        <label id="aggregateControl">统计方式<select id="aggregate"><option value="sum">求和</option><option value="mean">均值</option></select></label>
+        <label id="layerControl">显示层<select id="layer"><option value="">全部层</option></select></label>
+      </div>
+      <div class="control" id="energyTools" hidden>
+        <label>能量视图<select id="energyMode"><option value="levels">构型能级</option><option value="products">产物能差</option></select></label>
+        <label id="energyControl">叠加对照<select id="overlay"><option value="">无</option></select></label>
+      </div>
+      <div class="control" id="spectrumTools" hidden>
+        <label>投影位点<select id="projection"></select></label>
+        <label>轨道<select id="orbital"></select></label>
+        <label>自旋<select id="spin"><option value="both">α ↑ / β ↓</option><option value="ALPHA">α</option><option value="BETA">β</option><option value="sum">α + β</option></select></label>
+        <label>对照构型<select id="otherFrame"><option value="">无</option></select></label>
+        <label id="otherSetControl">对照数据组<select id="otherSet"><option value="">跟随主数据组</option></select></label>
+        <label id="otherControl">对照位点<select id="otherSite"></select></label>
+        <label id="otherOrbitalControl">轨道<select id="otherOrbital"></select></label>
+        <label>能量零点<select id="origin"><option value="highest">各任务最高占据能级</option><option value="raw">CP2K 原始能量</option></select></label>
+        <label>σ (eV)<input type="number" id="sigma" min="0.02" max="2" step="0.01"></label>
+        <label>下限 (eV)<input type="number" id="lo" step="any"></label>
+        <label>上限 (eV)<input type="number" id="hi" step="any"></label>
+      </div>
+      <div class="control" id="densityTools" hidden>
+        <label>密度类型<select id="field"></select></label>
+        <label>等值 (e/Å³)<input type="number" id="level" min="0.00001" step="any"></label>
+        <label>不透明度<input id="opacity" type="range" min="0.05" max="1" step="0.05" value="0.45"></label>
+        <label class="check"><input id="surface" type="checkbox" checked>等值面</label>
+        <label>切片方向<select id="plane"><option>XZ</option><option>XY</option><option>YZ</option><option value="custom">自定义法向</option></select></label>
+        <label>锚点原子<select id="anchor"></select></label>
+        <label>法向偏移 (Å)<input id="offset" type="number" value="0" step="0.1"></label>
+        <label class="check"><input id="outline" type="checkbox">切面边框</label>
+        <label class="check"><input id="crop" type="checkbox" checked>聚焦原子区</label>
+        <div class="control" id="normal" hidden>
+          <label>nₓ<input class="normal" type="number" id="nx" value="1" step="any"></label>
+          <label>nᵧ<input class="normal" type="number" id="ny" value="1" step="any"></label>
+          <label>n (Z)<input class="normal" type="number" id="nz" value="0" step="any"></label>
+        </div>
+      </div>
+      <div class="control" id="motionTools" hidden>
+        <label>虚频模式<select id="normalMode"></select></label>
+        <label>峰值位移 (Å)<input type="number" min="0.01" max="2" id="amplitude" step="0.01"></label>
+        <label>播放速度<select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select></label>
+        <label class="check"><input id="arrows" type="checkbox" checked>方向箭头</label>
+        <button id="play">播放</button><button id="prev">上一帧</button>
+        <label><span id="counter"></span><input id="phase" type="range" min="0" value="0" step="1"></label>
+        <button id="next">下一帧</button><button id="xyz">↓ 轨迹 XYZ</button>
+        <button id="gif">↓ GIF</button><button id="mp4">↓ MP4</button>
+      </div>
+      <div id="readout" hidden></div>
+      <div id="chart"><div id="graph"></div></div>
+      <div id="caption" aria-live="polite"></div>
+    </aside>
+  </div>
+  <footer><span>拖动旋转 · 滚轮缩放 · 点击原子查看属性</span><span id="details"></span></footer>
+</main>
+<script>/*PLOTLY*/</script>
+<script>
+"use strict";
+const model = /*MODEL*/;
+const {options, frames, styles, symbols, labels, metrics} = model;
+const $ = id => document.getElementById(id);
+const plot = $("plot");
+const keys = Object.keys(metrics);
+const base = i => i % symbols.length;
+let frame = frames[0];
+let selected = labels.indexOf(options.selected ?? labels[0]);
+let activeLayer = null;
+const add = (a,b) => a.map((v,i) => v + b[i]);
+const diff = (a,b) => a.map((v,i) => v - b[i]);
+const times = (a,s) => a.map(v => v*s);
+const translate = (v,basis) => v.reduce((p,n,i) => add(p,times(basis[i],n)), [0,0,0]);
+
+function button(parent, name, action) {
+  const node = document.createElement("button");
+  node.textContent = name;
+  node.onclick = action;
+  $(parent).append(node);
+}
+
+function distance() {
+  const a = +$("from").value, b = +$("to").value;
+  const fractional = diff(frame.fractional[b],frame.fractional[a]);
+  const wrapped = fractional.map((v,i) => frame.pbc[i] ? v - Math.floor(v) : v);
+  const vector = translate(wrapped,frame.basis);
+  const length = Math.min(...frame.offsets.map(t => Math.hypot(...add(vector,t))));
+  $("distance").textContent = length.toFixed(4)+" Å";
+}
+
+function info() {
+  for (const item of $("states").children) item.classList.toggle("active",item.textContent===frame.name);
+  for (const item of $("shortcuts").children) item.classList.toggle("active",item.textContent===labels[selected]);
+  $("site").value = selected;
+  const task = frame.task && !model.note.endsWith(frame.task) ? frame.task : "";
+  if (mode==="density") $("source").textContent = analysis.density[frame.name].source;
+  else if (mode==="motion") $("source").textContent = analysis.vibration.source ?? "简正模式";
+  else $("source").textContent = $("dataset").hidden ? [model.note, task].filter(Boolean).join("  ·  ") : task;
+  $("coordinates").replaceChildren();
+  frame.positions[selected].forEach((v,i) => {
+    const node = document.createElement("div");
+    const axis = document.createElement("span");
+    axis.textContent = "XYZ"[i]+" ";
+    node.append(axis, v.toFixed(3));
+    $("coordinates").append(node);
+  });
+  $("coordinates").append("Å");
+  $("stats").replaceChildren();
+  Object.values(metrics).forEach((name,i) => {
+    const node = document.createElement("div");
+    const label = document.createElement("small");
+    const number = document.createElement("b");
+    label.textContent = name;
+    number.textContent = frame.values[base(selected)][i].toFixed(4);
+    node.append(label, number);
+    $("stats").append(node);
+  });
+  $("distanceTitle").textContent = frame.pbc.some(Boolean) ? "原子间距 · 最小镜像" : "原子间距";
+  $("scale").textContent = (+$("size").value).toFixed(2)+"×";
+  distance();
+}
+
+// A single shared colour range keeps changes comparable across structures.
+function domain(key,i) {
+  let low=0, high=0;
+  for (const f of frames) for (const row of f.values) {
+    low = Math.min(low,row[i]);
+    high = Math.max(high,row[i]);
+  }
+  if (low < 0 && high > 0) {
+    high = Math.max(-low,high);
+    low = -high;
+  }
+  return [low,high];
+}
+let domains = keys.map(domain);
+function palette(indices) {
+  const legend = $("legend");
+  legend.replaceChildren();
+  const field = keys.indexOf($("colors").value);
+  if (field < 0) {
+    for (const [symbol, style] of Object.entries(styles)) {
+      const count = indices.filter(i => symbols[base(i)]===symbol).length;
+      if (!count) continue;
+      const node = document.createElement("span");
+      const dot = document.createElement("i");
+      dot.className = "dot";
+      dot.style.background = style.color;
+      node.append(dot,symbol+"  "+count);
+      legend.append(node);
+    }
+    return i => styles[symbols[base(i)]].color;
+  }
+  const [low,high] = domains[field];
+  const ramp = document.createElement("span");
+  ramp.className = "scale";
+  legend.append(metrics[keys[field]]+"  "+low.toFixed(3),ramp,high.toFixed(3));
+  return i => {
+    const value = frame.values[base(i)][field];
+    const x = high===low ? 0 : 2*(value-low)/(high-low)-1;
+    const end = x<0 ? [35,90,200] : [203,65,40];
+    const rgb = [230,235,242].map((v,k) => Math.round(v+(end[k]-v)*Math.abs(x)));
+    return `rgb(${rgb.join(",")})`;
+  };
+}
+
+// Assemble one indexed mesh for all spheres so rotation stays responsive.
+function unitSphere(n) {
+  const vertices = [], faces = [];
+  for (let row=0; row<=n; row++) {
+    const theta = Math.PI*row/n;
+    for (let col=0; col<2*n; col++) {
+      const phi = Math.PI*col/n;
+      vertices.push([Math.sin(theta)*Math.cos(phi),Math.sin(theta)*Math.sin(phi),Math.cos(theta)]);
+      if (row===n) continue;
+      const a = row*2*n+col, b = row*2*n+(col+1)%(2*n);
+      if (row>0) faces.push([a,a+2*n,b]);
+      if (row<n-1) faces.push([b,a+2*n,b+2*n]);
+    }
+  }
+  return {vertices,faces};
+}
+const sphere = unitSphere(labels.length>300 ? 7 : 11);
+function atomMesh(indices,color,positions=frame.positions) {
+  const mesh = {
+    type:"mesh3d", x:[],y:[],z:[],i:[],j:[],k:[],vertexcolor:[],customdata:[],
+    lighting:{ambient:0.53,diffuse:0.83,specular:0.35,roughness:0.42,fresnel:0.1},
+    lightposition:{x:800,y:-1800,z:2700},hovertemplate:"%{customdata}<extra></extra>"
+  };
+  for (const i of indices) {
+    const start = mesh.x.length, p = positions[i];
+    const radius = (0.19+styles[symbols[base(i)]].radius*0.31)*$("size").value;
+    const shade = color(i);
+    for (const [x,y,z] of sphere.vertices) {
+      mesh.x.push(p[0]+x*radius);
+      mesh.y.push(p[1]+y*radius);
+      mesh.z.push(p[2]+z*radius);
+      mesh.vertexcolor.push(shade);
+      mesh.customdata.push(labels[i]);
+    }
+    for (const [a,b,c] of sphere.faces) {
+      mesh.i.push(start+a);
+      mesh.j.push(start+b);
+      mesh.k.push(start+c);
+    }
+  }
+  return mesh;
+}
+function lines(pairs,color,width) {
+  const trace = {type:"scatter3d",mode:"lines",x:[],y:[],z:[],line:{color,width},hoverinfo:"skip"};
+  for (const [a,b] of pairs) {
+    trace.x.push(a[0],b[0],null);
+    trace.y.push(a[1],b[1],null);
+    trace.z.push(a[2],b[2],null);
+  }
+  return trace;
+}
+function cellEdges() {
+  const edges = [];
+  for (let mask=0; mask<8; mask++) {
+    const start = translate([mask&1,(mask>>1)&1,(mask>>2)&1],frame.cell);
+    frame.cell.forEach((v,i) => {
+      if (!(mask & (1<<i))) edges.push([start,add(start,v)]);
+    });
+  }
+  return edges;
+}
+function extent(points,axis) {
+  const values = points.map(p => p[axis]);
+  return [Math.min(...values),Math.max(...values)];
+}
+function visible() {
+  if (activeLayer) return labels.map((_,i) => i).filter(i => activeLayer.ids.includes(base(i)));
+  if (mode==="density" || mode==="motion") {
+    const ids = symbols.map((_,i) => i);
+    const heights = ids.map(i => frame.positions[i][2]);
+    const floor = Math.max(...heights)-(Math.max(...heights)-Math.min(...heights))*$("depth").value;
+    return ids.filter(i => heights[i]>=floor-1e-8);
+  }
+  const [min,max] = extent(frame.positions,2);
+  const floor = max-(max-min)*$("depth").value;
+  return labels.map((_,i) => i).filter(i => frame.positions[i][2]>=floor-1e-8);
+}
+function camera(eye,up=[0,0,1]) {
+  const xyz = ([x,y,z]) => ({x,y,z});
+  return {eye:xyz(eye),up:xyz(up),center:xyz([0,0,0])};
+}
+const initial = camera([0.87,-1.14,0.69]);
+function draw(view) {
+  document.querySelector("footer span").textContent = mode==="motion" ? "拖动旋转 · 滚轮缩放 · 箭头显示模式正方向" :
+    mode==="density" ? "拖动旋转 · 滚轮缩放 · 点击原子移动切面" : "拖动旋转 · 滚轮缩放 · 点击原子查看属性";
+  if (mode==="motion") return motionView(view);
+  const indices = visible();
+  const shown = new Set(indices);
+  if (!shown.has(selected)) selected = indices[0];
+  info();
+  if (model.analysis) refreshAnalysis();
+  const traces = [atomMesh(indices,palette(indices))];
+  const points = indices.map(i => frame.positions[i]);
+  if (mode==="density") traces.push(...densitySurfaces);
+  if ($("bonds").checked) {
+    const pairs = frame.bonds.filter(([a,b]) => shown.has(a) && shown.has(b))
+      .map(([a,b,end]) => [frame.positions[a],end ?? frame.positions[b]]);
+    if (pairs.length) traces.push(lines(pairs,"#9caac0",7));
+  }
+  const hasCell = frame.cell.some(v => v.some(Boolean));
+  $("cell").disabled = !hasCell;
+  if (hasCell && $("cell").checked && mode!=="density") {
+    const edges = cellEdges();
+    points.push(...edges.flat());
+    traces.push(lines(edges,"#8581d9",3));
+  }
+  const annotations = [];
+  for (const i of indices) {
+    const active = i===selected;
+    if (!active && !$("labels").checked) continue;
+    const [x,y,z] = frame.positions[i];
+    annotations.push({
+      x,y,z,text:labels[i],showarrow:active,ax:36,ay:-30,arrowhead:0,
+      arrowcolor:"#5148cc",arrowwidth:1.5,borderpad:active?4:1,
+      bgcolor:active?"#5148cc":"rgba(255,255,255,0.8)",font:{color:active?"white":"#17263f",size:active?13:10}
+    });
+  }
+  const ranges = [0,1,2].map(i => extent(points,i));
+  const width = Math.max(...ranges.map(([a,b]) => b-a))+(mode==="density" ? 3.7:1.9);
+  function axis(i) {
+    const [a,b] = ranges[i], middle=(a+b)/2;
+    return {visible:false,range:[middle-width/2,middle+width/2],autorange:false};
+  }
+  $("details").textContent = `${indices.length} / ${labels.length} 个原子 · 连线按距离阈值推算`;
+  const scene = {
+    xaxis:axis(0),yaxis:axis(1),zaxis:axis(2),aspectmode:"cube",
+    dragmode:"orbit",camera:view ?? plot.layout?.scene.camera ?? initial,annotations,
+    bgcolor:"rgba(0,0,0,0)"
+  };
+  return Plotly.react(plot,traces,{
+    scene,showlegend:false,margin:{l:0,r:0,t:0,b:0},paper_bgcolor:"rgba(0,0,0,0)"
+  },{displayModeBar:false,scrollZoom:true,responsive:true});
+}
+function selectSite(i) {
+  selected = i;
+  if (!visible().includes(i)) $("depth").value="1";
+  draw();
+}
+document.title = model.title+" · DFTViz";
+$("title").textContent = model.title;
+for (const f of frames) button("states",f.name,() => {
+  frame=f;
+  if (mode==="motion") chooseMode();
+  if (mode==="density") chooseDensity();
+  draw();
+});
+for (const site of options.highlight ?? []) button("shortcuts",site,() => selectSite(labels.indexOf(site)));
+for (const id of ["site","from","to"]) labels.forEach((site,i) => $(id).add(new Option(site,i)));
+$("site").onchange = () => selectSite(+$("site").value);
+$("measure").hidden = labels.length<2;
+const pair = options.measure ?? [labels[0],labels[1] ?? labels[0]];
+$("from").value = labels.indexOf(pair[0]);
+$("to").value = labels.indexOf(pair[1]);
+$("from").onchange = $("to").onchange = distance;
+for (const key of keys) $("colors").add(new Option(metrics[key],key));
+$("colors").value = options.color_by ?? "element";
+$("colors").hidden = !keys.length;
+$("size").value = options.atom_scale ?? 1;
+$("size").oninput = () => {$("scale").textContent=(+$("size").value).toFixed(2)+"×"};
+$("cell").checked = options.show_cell ?? false;
+$("labels").checked = options.show_labels ?? false;
+$("bonds").checked = options.show_bonds ?? true;
+for (const id of ["size","cell","labels","bonds","colors"]) $(id).onchange = () => draw();
+$("depth").onchange = () => {activeLayer=null;draw()};
+$("reset").onclick = () => draw(mode==="motion" ? motionCamera:initial);
+$("top").onclick = () => draw(camera([0,0,1.65],[0,1,0]));
+$("side").onclick = () => draw(camera([0,-1.65,0]));
+$("save").onclick = () => Plotly.downloadImage(plot,{format:"png",scale:2,filename:"DFTViz-"+frame.name});
+/*ANALYSIS*/
+const savedControls = [
+  "from","to","colors","size","cell","labels","bonds","depth","metric","compare",
+  "element","aggregate","layer","energyMode","overlay","spin","origin","otherFrame",
+  "otherSet","sigma","lo","hi","level","opacity","surface","plane","offset","outline",
+  "crop","nx","ny","nz","amplitude","speed","arrows","phase"
+];
+function projectSession() {
+  const controls = {};
+  for (const id of [...savedControls,"field","normalMode","orbital","otherSite","otherOrbital"]) {
+    const input = $(id);
+    if (input.type==="checkbox") controls[id]=input.checked;
+    else if (input.value!=="" && input.checkValidity()) controls[id]=input.value;
+  }
+  return {view:mode,frame:frame.name,site:labels[selected],dataset:$("dataset").value,
+          controls,camera:plot.layout.scene.camera};
+}
+function restoreControls(session) {
+  const values = session.controls ?? {};
+  function set(id) {
+    const input = $(id), value = values[id];
+    if (value===undefined) return;
+    if (input.type==="checkbox") input.checked=value;
+    else if (input.options) {
+      if (Array.from(input.options).some(o => o.value===value && !o.disabled)) input.value=value;
+    } else if (Number.isFinite(+value)) input.value=value;
+  }
+  if (mode==="density") set("field");
+  if (mode==="motion") {set("normalMode");chooseMode()}
+  savedControls.forEach(set);
+  if (labels.includes(session.site)) selected=labels.indexOf(session.site);
+  if (mode==="layers") activeLayer=analysis.layers.find(group => group.name===$("layer").value);
+  if (mode==="pdos") {
+    // Orbital choices depend on the selected dataset, atom and comparison frame.
+    pdosChart();
+    set("orbital");
+    set("otherSite");
+    pdosChart();
+    set("otherOrbital");
+  }
+}
+function startViewer() {
+  const session = model.session ?? {};
+  frame=frames.find(f => f.name===session.frame) ?? frames[0];
+  if (analysis) {
+    setupAnalysis();
+    if (analysis.sets[session.dataset]) {
+      $("dataset").value=session.dataset;
+      loadDataset();
+    }
+    if (Array.from($("views").children).some(b => b.dataset.view===session.view)) {
+      return switchView(session.view,session);
+    }
+  }
+  restoreControls(session);
+  return draw(session.camera);
+}
+window.viewerReady = startViewer().then(() => {
+  // WebGL hit testing can finish after a short click has already ended.
+  let hovered, press, pending;
+  function pick(site) {
+    const index = labels.indexOf(site);
+    if (index >= 0 && selected !== index && mode!=="motion") selectSite(index);
+  }
+  plot.on("plotly_hover",event => {
+    hovered = event.points[0]?.customdata;
+    if (pending && hovered) {
+      clearTimeout(pending);
+      pending = null;
+      pick(hovered);
+    }
+  });
+  plot.on("plotly_unhover",() => {hovered = null});
+  plot.addEventListener("pointerdown",event => {
+    clearTimeout(pending);
+    pending = null;
+    press = event.button===0 ? [event.clientX,event.clientY] : null;
+  },true);
+  plot.addEventListener("pointerup",event => {
+    if (!press || Math.hypot(event.clientX-press[0],event.clientY-press[1])>4) return;
+    if (hovered) pick(hovered);
+    else pending = setTimeout(() => {pending=null},130);
+  },true);
+});
+</script>
+</html>

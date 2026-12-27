@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DFTViz 1.0</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <aside id="library">
+    <div class="brand"><i class="atom"></i>DFTViz <small>1.0</small></div>
+    <button id="open"><i>&#xe838;</i>打开项目或数据</button>
+    <p class="types">TOML · XYZ · CIF · OUT / LOG<br>Cube · CSV</p>
+    <section>
+      <h2>示例项目</h2>
+      <nav id="examples"><!--EXAMPLES--></nav>
+    </section>
+    <section id="history" hidden>
+      <h2>最近打开</h2>
+      <nav id="recent"></nav>
+    </section>
+    <div class="foot"><span class="lamp"></span><span id="status" role="status">正在启动</span></div>
+  </aside>
+  <button id="shade" aria-label="收起项目栏"></button>
+  <main>
+    <header>
+      <button id="toggle" title="切换项目栏" aria-label="切换项目栏"><i>&#xe700;</i></button>
+      <div id="name"><h1>DFTViz</h1><div id="path"></div></div>
+      <div id="actions">
+        <button id="edit"><i>&#xe9e9;</i>项目参数</button>
+        <button id="save"><i>&#xe792;</i>另存项目</button>
+        <button id="export" class="primary"><i>&#xe896;</i>导出 HTML</button>
+      </div>
+    </header>
+    <div id="canvas">
+      <div id="welcome"><h2>打开一个项目开始分析</h2><button id="browse">选择本机文件</button></div>
+      <div id="loading" role="status"><span class="spinner"></span><span id="task">正在加载项目</span></div>
+    </div>
+    <div id="toast" role="alert" hidden></div>
+  </main>
+  <dialog id="settings">
+    <form id="parameters">
+      <div class="heading"><h2 id="caption">项目参数</h2><button type="button" id="cancel" aria-label="关闭">×</button></div>
+      <div class="contents">
+        <div id="fields"></div>
+        <p id="hint"></p>
+        <p id="error" role="alert" hidden></p>
+      </div>
+      <div class="bottom">
+        <button type="button" id="advanced">编辑 TOML</button>
+        <button id="apply" class="primary">应用并预览</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

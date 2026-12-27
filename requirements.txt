@@ -1,0 +1,7 @@
+ase>=3.23
+numpy>=1.26
+pandas>=2.1
+plotly>=6
+tomli-w>=1.0
+Pillow>=10.1
+imageio-ffmpeg>=0.5

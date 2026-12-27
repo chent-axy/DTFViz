@@ -1,0 +1,16 @@
+[view]
+kind = "heatmap"
+title = "苯 · 优化前后的 Mulliken 净电荷"
+output = "charges.html"
+digits = 5
+
+[data]
+reader = "csv"
+path = "charges.csv"
+state_column = "state"
+site_column = "site"
+states = ["初始", "优化后"]
+note = "Gaussian 16 · B3LYP/6-31G(d)"
+
+[metrics]
+charge = "Mulliken 净电荷 (e)"

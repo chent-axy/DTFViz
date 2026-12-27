@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DFTViz · 数据图表</title>
+<style>
+body{margin:0;background:#f3f5fa;font:14px "Microsoft YaHei",sans-serif;color:#192b43}
+main{margin:16px 22px;padding:16px 0 0;background:white;border:1px solid #dfe5ef;border-radius:14px;overflow:auto}
+nav{display:flex;align-items:center;gap:8px;padding:12px 22px 0}
+strong{margin-right:auto}
+button{font:inherit;color:#5148cc;background:white;border:1px solid #dfe5ef;border-radius:8px;cursor:pointer;padding:7px 12px}
+button:hover{border-color:#938fe2}
+#figure{min-width:540px}
+</style>
+<nav><strong id="kind"></strong><button id="png">↓ 图表 PNG</button><button id="csv">↓ CSV</button></nav>
+<main><div id="figure"></div></main>
+<script>/*PLOTLY*/</script>
+<script>
+const figure = /*FIGURE*/;
+const tables = /*CSV*/;
+const graph = document.getElementById("figure");
+document.getElementById("kind").textContent = figure.data[0].type==="heatmap" ? "热力图" : "分组柱状图";
+window.viewerReady = Plotly.newPlot(graph,figure.data,figure.layout,{responsive:true,displayModeBar:false});
+function projectSession() {
+  return {metric:graph.layout.updatemenus[0].active ?? 0};
+}
+document.getElementById("png").onclick = () => Plotly.downloadImage(graph,{format:"png",scale:2,filename:"DFTViz"});
+document.getElementById("csv").onclick = () => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob(["\ufeff",tables[projectSession().metric]],{type:"text/csv;charset=utf-8"}));
+  link.download="DFTViz.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href),1000);
+};
+</script>
+</html>

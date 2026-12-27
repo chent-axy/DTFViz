@@ -1,0 +1,45 @@
+[view]
+kind = "structure"
+title = "苯 · C₆H₆ · B3LYP/6-31G(d)"
+output = "benzene.html"
+
+[structures]
+"初始" = "benzene-initial.xyz"
+"优化后" = "benzene-optimized.xyz"
+
+[structure]
+selected = "C1"
+measure = ["C1", "C2"]
+highlight = ["C1", "C2", "C3", "C4", "C5", "C6", "H7"]
+atom_scale = 0.90
+show_bonds = true
+
+[data]
+reader = "csv"
+path = "charges.csv"
+state_column = "state"
+site_column = "site"
+note = "Gaussian 16 · B3LYP/6-31G(d)"
+
+[metrics]
+charge = "Mulliken 净电荷 (e)"
+
+[analysis]
+reference = "初始"
+
+[energy]
+reference = "初始"
+
+[[energy.sources]]
+name = "Gaussian 16 · SCF"
+path = "energies.csv"
+state_column = "state"
+energy_column = "relative_eV"
+
+[session]
+frame = "优化后"
+
+[session.camera]
+eye = { x = 0, y = 0, z = 1.55 }
+up = { x = 0, y = 1, z = 0 }
+center = { x = 0, y = 0, z = 0 }
